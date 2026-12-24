@@ -70,3 +70,7 @@ If a member does not accept DMs from the server, the item is shown in their priv
 - Roles are given for good: crypto cannot charge again automatically. Remove a role by hand when access should end, or sell a new item each period.
 - Refunds are made from your own wallet.
 - The bot sends ArionPay the member's Discord id, the server id and the item. It sends no names or messages.
+
+## Changes
+
+- **1.0.1**: in test mode, paid test invoices are delivered again. Since ArionPay 2.0.78 their webhooks carry `"test": true`, and the bot took them for "Send test webhook" events and ignored them.

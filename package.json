@@ -1,6 +1,6 @@
 {
   "name": "arionpay-discord-bot",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Sell Discord roles and digital items, paid in crypto through ArionPay straight to your own wallet.",
   "type": "module",
   "private": true,

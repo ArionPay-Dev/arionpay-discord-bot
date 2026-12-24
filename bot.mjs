@@ -12,7 +12,12 @@
 import { createServer } from "node:http";
 import { readFileSync, writeFileSync, existsSync, renameSync } from "node:fs";
 import { createPublicKey, verify as edVerify, randomBytes } from "node:crypto";
-import { ArionPay, ArionPaySignatureError, isTestEvent } from "arionpay";
+import { ArionPay, ArionPaySignatureError } from "arionpay";
+// "Send test webhook" events (ids evt_test_... and inv_test_...) never deliver anything. Not the SDK's isTestEvent():
+// since ArionPay 2.0.78 real events of test invoices also carry a top-level "test", and in test mode those must still
+// deliver (in live mode a test invoice is refused by the mode check in onUpdate()).
+const isSampleEvent = (event) => String(event?.id ?? "").startsWith("evt_test_") || String(event?.data?.invoice?.id ?? "").startsWith("inv_test_");
+
 
 // ------------------------------------------------------------------ settings
 function loadEnv(file = ".env") {
@@ -48,7 +53,7 @@ const arionpay = new ArionPay({
   apiSecret: need("ARIONPAY_API_SECRET"),
   webhookSecret: need("ARIONPAY_WEBHOOK_SECRET"),
   baseUrl: env.ARIONPAY_BASE_URL || undefined,
-  appInfo: "arionpay-discord-bot/1.0.0",
+  appInfo: "arionpay-discord-bot/1.0.1",
 });
 for (const p of PRODUCTS) {
   if (!p.id || !p.name || !p.price || !p.currency || (!p.deliver && !p.role_id)) {
@@ -77,7 +82,7 @@ function save() {
 // ------------------------------------------------------------------ Discord REST
 async function discord(method, path, body, { auth = true, reason } = {}) {
   for (let attempt = 1; ; attempt++) {
-    const headers = { "content-type": "application/json", "user-agent": "DiscordBot (https://arionpay.com, 1.0.0)" };
+    const headers = { "content-type": "application/json", "user-agent": "DiscordBot (https://arionpay.com, 1.0.1)" };
     if (auth) headers.authorization = `Bot ${BOT_TOKEN}`;
     if (reason) headers["x-audit-log-reason"] = encodeURIComponent(reason);
     const r = await fetch(`${DISCORD_API}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -299,7 +304,7 @@ async function onArionPayWebhook(req, res) {
     if (!(e instanceof ArionPaySignatureError)) console.error(e);
     return send(res, 401, { error: "invalid_signature" });
   }
-  if (isTestEvent(event)) return send(res, 200, { received: true, test_event: true });
+  if (isSampleEvent(event)) return send(res, 200, { received: true, test_event: true });
   if (db.events.includes(event.id)) return send(res, 200, { received: true, duplicate: true });
   const inv = event.data.invoice;
   const o = db.orders[inv.id];
